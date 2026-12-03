@@ -316,7 +316,31 @@
     <script>
         const GITHUB_USER = 'pcsfassisf';
         const GITHUB_API_URL = `https://api.github.com/users/${GITHUB_USER}/repos?per_page=100&sort=updated`;
-        const CACHE_KEY = 'pcsfassisf_github_repos_cache_v2';
+        const CACHE_KEY = 'pcsfassisf_github_repos_cache_v3';
+
+        /**
+         * Comprova si una URL o nom de repositori correspon al mateix portal actual
+         */
+        function isCurrentPortal(repoName, repoHomepage = '') {
+            const currentPath = window.location.pathname.replace(/^\/|\/$/g, '').split('/')[0]?.toLowerCase() || '';
+            const currentUrl = window.location.href.split('#')[0].split('?')[0].replace(/\/index\.html$/i, '').replace(/\/$/, '').toLowerCase();
+            const lowerRepo = repoName.toLowerCase();
+
+            // Exclou el repositori arrel i qualsevol repositori que coincideixi amb la ruta o URL actual
+            if (lowerRepo === `${GITHUB_USER}.github.io`) return true;
+            if (currentPath && lowerRepo === currentPath) return true;
+            if (lowerRepo.includes('portal') && (lowerRepo.includes('digital') || lowerRepo.includes('recursos') || lowerRepo.includes('sfa'))) return true;
+
+            const expectedRepoUrl = `https://${GITHUB_USER}.github.io/${lowerRepo}`;
+            if (currentUrl === expectedRepoUrl) return true;
+
+            if (repoHomepage) {
+                const cleanHome = repoHomepage.trim().replace(/\/index\.html$/i, '').replace(/\/$/, '').toLowerCase();
+                if (cleanHome === currentUrl) return true;
+            }
+
+            return false;
+        }
 
         /**
          * Converteix el nom tècnic d'un repositori (ex: 'proteccio-dades') en un títol llegible
@@ -587,10 +611,10 @@
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const repos = await response.json();
 
-                // Filtra només els repositoris que tenen web activa (GitHub Pages) i exclou el mateix portal arrel
+                // Filtra només els repositoris que tenen web activa (GitHub Pages) i exclou el mateix portal
                 const pagesRepos = repos.filter(repo =>
                     (repo.has_pages || (repo.homepage && repo.homepage.includes(`${GITHUB_USER}.github.io`))) &&
-                    repo.name.toLowerCase() !== `${GITHUB_USER}.github.io` &&
+                    !isCurrentPortal(repo.name, repo.homepage) &&
                     !repo.archived
                 );
 
